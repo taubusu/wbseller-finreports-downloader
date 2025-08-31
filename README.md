@@ -1,4 +1,4 @@
-# WBSeller FinReports Downloader
+# MPA FinReports Downloader
 
 Расширение для Google Chrome (Manifest V3), позволяющее скачивать еженедельные финансовые отчёты Wildberries напрямую в формате **Excel**.
 
@@ -10,7 +10,7 @@
 ## 🚀 Установка из исходников
 1. Склонируйте репозиторий:
    ```bash
-   git clone https://github.com/USERNAME/wbseller-finreports-downloader.git
+   git clone https://github.com/taubusu/mpa-finreports-downloader.git
 
 2. Откройте chrome://extensions/ в браузере.
 

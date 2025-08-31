@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "WBSeller FinReports Downloader",
+  "name": "MPA FinReports Downloader",
   "description": "Скачивание еженедельных финансовых отчётов Wildberries в формате Excel напрямую со страницы отчётов.",
   "version": "1.0.0",
   "permissions": [
