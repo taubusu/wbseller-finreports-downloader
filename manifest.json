@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "WBSeller FinReports Downloader",
+  "description": "Скачивание еженедельных финансовых отчётов Wildberries в формате Excel напрямую со страницы отчётов.",
+  "version": "1.0.0",
+  "permissions": [
+    "downloads",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://seller.wildberries.ru/*",
+    "https://seller-services.wildberries.ru/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/reports-weekly-new*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  }
+}
