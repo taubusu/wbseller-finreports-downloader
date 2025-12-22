@@ -1,108 +1,215 @@
 (() => {
-  let toolbarAdded = false;
+  const STATE = {
+    selectedIds: new Set()
+  };
 
-  function parseReportIdFromRow(row) {
-    const idEl = row.querySelector('.Chips__text__9-zPTLMjSH');
-    return idEl ? (idEl.textContent || '').trim() : null;
+  // --- 1. UI Rendering ---
+  function renderPanel() {
+    if (document.getElementById('wb-pro-panel')) return;
+
+    const panel = document.createElement('div');
+    panel.id = 'wb-pro-panel';
+    // SVG иконки инлайном для надежности
+    const chevronSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+    const downloadSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+
+    panel.innerHTML = `
+      <div id="wb-pro-header">
+        <div class="wb-pro-title-group">
+          <div class="wb-pro-logo">WB</div>
+          <div>
+            <div class="wb-pro-title">MPA FinReports Downloader</div>
+            <div class="wb-pro-subtitle">
+              <span id="wb-status-dot" class="wb-status-dot"></span>
+              <span id="wb-status-text">Connecting...</span>
+            </div>
+          </div>
+        </div>
+        <button id="wb-pro-toggle-btn">${chevronSvg}</button>
+      </div>
+
+      <div id="wb-pro-content">
+        <div class="wb-pro-actions">
+          <button id="wb-action-all" class="wb-pro-btn">Выбрать все</button>
+          <button id="wb-action-clear" class="wb-pro-btn">Сбросить</button>
+        </div>
+        
+        <button id="wb-pro-download">
+          ${downloadSvg}
+          <span>Скачать отчеты</span>
+          <span class="wb-pro-badge" id="wb-counter">0</span>
+          <div class="wb-pro-loader" id="wb-loader"></div>
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(panel);
+    bindEvents(panel);
+    
+    // Проверка токена сразу
+    checkToken();
+    setInterval(checkToken, 5000);
   }
 
-  function addCheckboxToRow(row) {
-    if (row.querySelector('.wb-report-checkbox')) return;
-    const id = parseReportIdFromRow(row);
-    if (!id) return;
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.className = 'wb-report-checkbox';
-    cb.dataset.reportId = id;
-    const firstCell = row.firstElementChild || row;
-    firstCell.insertBefore(cb, firstCell.firstChild);
-  }
+  // --- 2. Event Binding ---
+  function bindEvents(panel) {
+    const header = panel.querySelector('#wb-pro-header');
+    const toggleBtn = panel.querySelector('#wb-pro-toggle-btn');
+    const downloadBtn = panel.querySelector('#wb-pro-download');
 
-  function ensureToolbar() {
-      if (toolbarAdded) return;
-      const bar = document.createElement('div');
-      bar.id = 'wb-download-bar';
-      bar.innerHTML = `
-        <div id="wb-token-status" style="margin-bottom:6px;font-size:12px;color:#555;">
-          Проверка токена...
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button id="wb-select-all" class="wb-btn">Выделить все</button>
-          <button id="wb-unselect-all" class="wb-btn">Снять выделение</button>
-          <button id="wb-download-btn" class="wb-btn wb-primary">Скачать отчеты</button>
-          <span id="wb-selected-count" class="wb-counter">0 выбрано</span>
-        </div>
-      `;
-      bar.style.cssText = `
-        position: fixed; bottom: 20px; right: 20px; z-index: 999999;
-        background: #fff; border: 1px solid #ddd; border-radius: 8px;
-        padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      `;
-      document.body.appendChild(bar);
+    // Логика сворачивания (Toggle Class)
+    const togglePanel = () => {
+      panel.classList.toggle('collapsed');
+    };
 
-      const $count = bar.querySelector('#wb-selected-count');
-      const refreshCount = () => {
-        const n = document.querySelectorAll('.wb-report-checkbox:checked').length;
-        $count.textContent = `${n} выбрано`;
-      };
+    header.addEventListener('click', togglePanel);
+    
+    // Предотвращаем всплытие клика на кнопке, чтобы не было двойного срабатывания, если кнопка внутри хедера
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
 
-      bar.querySelector('#wb-select-all').addEventListener('click', () => {
-        document.querySelectorAll('.wb-report-checkbox').forEach(cb => cb.checked = true);
-        refreshCount();
-      });
-      bar.querySelector('#wb-unselect-all').addEventListener('click', () => {
-        document.querySelectorAll('.wb-report-checkbox').forEach(cb => cb.checked = false);
-        refreshCount();
-      });
-      bar.querySelector('#wb-download-btn').addEventListener('click', () => {
-        const selected = Array.from(document.querySelectorAll('.wb-report-checkbox:checked'))
-          .map(cb => cb.dataset.reportId)
-          .filter(Boolean);
-
-        if (selected.length === 0) {
-          alert('Выберите хотя бы один отчет');
-          return;
-        }
-
-        chrome.runtime.sendMessage({ action: 'downloadReports', ids: selected });
-      });
-
-      document.addEventListener('change', (e) => {
-        if (e.target?.classList?.contains('wb-report-checkbox')) {
-          refreshCount();
-        }
-      });
-
-      // Функция обновления статуса токена
-      function updateTokenStatus() {
-        chrome.runtime.sendMessage({ action: 'checkToken' }, (resp) => {
-          const el = document.getElementById('wb-token-status');
-          if (!el) return;
-          if (resp?.hasToken) {
-            el.textContent = '✅ Токен AuthorizeV3 получен';
-            el.style.color = 'green';
-          } else {
-            el.textContent = '❌ Токен AuthorizeV3 не получен';
-            el.style.color = 'red';
-          }
+    // Кнопки действий
+    panel.querySelector('#wb-action-all').addEventListener('click', (e) => {
+        e.stopPropagation(); // Чтобы не сворачивалось при клике
+        document.querySelectorAll('.wb-pro-checkbox').forEach(cb => {
+            cb.checked = true;
+            STATE.selectedIds.add(cb.dataset.id);
         });
-      }
+        updateUI();
+    });
 
-      // Проверяем сразу и каждые 5 секунд
-      updateTokenStatus();
-      setInterval(updateTokenStatus, 5000);
+    panel.querySelector('#wb-action-clear').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.wb-pro-checkbox').forEach(cb => {
+            cb.checked = false;
+        });
+        STATE.selectedIds.clear();
+        updateUI();
+    });
 
-      toolbarAdded = true;
+    downloadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleDownload();
+    });
+  }
+
+  // --- 3. Table Interaction ---
+  // Функция поиска ID отчета. Основана на атрибуте data-name="Chips", который есть в вашем коде.
+  function getReportId(row) {
+    try {
+        const chip = row.querySelector('button[data-name="Chips"]');
+        if (!chip) return null;
+        // В коде WB текст лежит либо в Chips__text, либо прямо в кнопке
+        return chip.textContent.replace(/[^\d]/g, '') || null; // Оставляем только цифры
+    } catch(e) { return null; }
+  }
+
+  function injectCheckboxes() {
+    // Селектор стал универсальным
+    const rows = document.querySelectorAll('[class*="Reports-table-row"]');
+    
+    rows.forEach(row => {
+        // Защита от дублей
+        if (row.querySelector('.wb-pro-checkbox-container')) return;
+
+        const reportId = getReportId(row);
+        if (!reportId) return;
+
+        // Создаем контейнер чекбокса
+        const container = document.createElement('div');
+        container.className = 'wb-pro-checkbox-container';
+        
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'wb-pro-checkbox';
+        cb.dataset.id = reportId;
+
+        // Восстановление состояния
+        if (STATE.selectedIds.has(reportId)) cb.checked = true;
+
+        cb.addEventListener('change', (e) => {
+            if (e.target.checked) STATE.selectedIds.add(reportId);
+            else STATE.selectedIds.delete(reportId);
+            updateUI();
+        });
+
+        container.appendChild(cb);
+
+        // Вставляем в начало первой ячейки
+        const firstCell = row.firstElementChild;
+        if (firstCell) {
+            // Принудительно ставим flex, чтобы не ломать верстку
+            firstCell.style.display = 'flex';
+            firstCell.style.alignItems = 'center';
+            firstCell.insertBefore(container, firstCell.firstChild);
+        }
+    });
+  }
+
+  function updateUI() {
+    document.getElementById('wb-counter').textContent = STATE.selectedIds.size;
+  }
+
+  function checkToken() {
+    chrome.runtime.sendMessage({ action: 'checkToken' }, (resp) => {
+        const dot = document.getElementById('wb-status-dot');
+        const text = document.getElementById('wb-status-text');
+        if(!dot) return;
+
+        if (resp && resp.hasToken) {
+            dot.className = 'wb-status-dot online';
+            text.textContent = 'Ready';
+            text.style.color = '#10b981';
+        } else {
+            dot.className = 'wb-status-dot offline';
+            text.textContent = 'No Token';
+            text.style.color = '#ef4444';
+        }
+    });
+  }
+
+  function handleDownload() {
+    const ids = Array.from(STATE.selectedIds);
+    if (!ids.length) {
+        alert("Выберите отчеты"); // Можно заменить на красивый тост, если нужно
+        return;
     }
 
-  function process() {
-    document.querySelectorAll('.Reports-table-row__Z2QO2UwUMF').forEach(addCheckboxToRow);
-    ensureToolbar();
+    const btn = document.getElementById('wb-pro-download');
+    const loader = document.getElementById('wb-loader');
+    
+    btn.disabled = true;
+    loader.style.width = '5%';
+
+    chrome.runtime.sendMessage({ action: 'downloadReports', ids }, (response) => {
+        if(chrome.runtime.lastError) console.error(chrome.runtime.lastError);
+    });
   }
 
-  const observer = new MutationObserver(() => process());
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  // Listeners from background
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.action === 'downloadProgress') {
+        const loader = document.getElementById('wb-loader');
+        if(loader) loader.style.width = msg.percent + '%';
+    }
+    if (msg.action === 'downloadComplete') {
+        const loader = document.getElementById('wb-loader');
+        const btn = document.getElementById('wb-pro-download');
+        if(loader) loader.style.width = '100%';
+        setTimeout(() => {
+            if(loader) loader.style.width = '0%';
+            if(btn) btn.disabled = false;
+        }, 1000);
+    }
+  });
 
-  process();
+  // Watcher
+  const observer = new MutationObserver(() => injectCheckboxes());
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Init
+  renderPanel();
+  injectCheckboxes();
 })();

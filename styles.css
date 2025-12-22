@@ -1,57 +1,263 @@
-.wb-report-checkbox {
-  margin-right: 6px;
-  transform: scale(1.15);
-  cursor: pointer;
-  accent-color: #4CAF50; /* зелёный чекбокс */
-  transition: transform 0.15s ease;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  /* Цветовая палитра "Pro" */
+  --wb-pro-primary: #5b21b6; /* Deep Purple */
+  --wb-pro-primary-hover: #4c1d95;
+  --wb-pro-accent: #8b5cf6;
+  --wb-pro-bg: rgba(255, 255, 255, 0.90);
+  --wb-pro-surface: #ffffff;
+  --wb-pro-text-main: #1e293b;
+  --wb-pro-text-sec: #64748b;
+  --wb-pro-border: rgba(226, 232, 240, 0.8);
+  --wb-pro-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.1), 0 10px 15px -5px rgba(0, 0, 0, 0.05);
+  --wb-pro-radius: 16px;
+  --wb-pro-transition: cubic-bezier(0.16, 1, 0.3, 1); /* Apple-like physics */
 }
 
-.wb-report-checkbox:hover {
-  transform: scale(1.25);
+/* --- Контейнер панели --- */
+#wb-pro-panel {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 340px;
+  background: var(--wb-pro-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--wb-pro-border);
+  border-radius: var(--wb-pro-radius);
+  box-shadow: var(--wb-pro-shadow);
+  z-index: 2147483647; /* Максимальный Z-index */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--wb-pro-text-main);
+  overflow: hidden;
+  
+  /* Анимация слайда */
+  transition: transform 0.5s var(--wb-pro-transition), opacity 0.3s ease;
+  transform: translateY(0); /* Развернуто */
 }
 
-#wb-download-bar {
+/* Состояние "Свернуто" */
+#wb-pro-panel.collapsed {
+  /* Сдвигаем вниз на высоту тела, оставляя шапку. 
+     Расчет: 100% высоты - 64px (высота шапки) */
+  transform: translateY(calc(100% - 68px)); 
+}
+
+/* --- Шапка (Header) --- */
+#wb-pro-header {
+  height: 68px;
+  padding: 0 20px;
+  background: rgba(255,255,255,0.5);
+  border-bottom: 1px solid transparent;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
-#wb-download-bar .wb-btn {
-  padding: 8px 14px;
-  border: 1px solid #d0d0d0;
-  background: linear-gradient(to bottom, #fafafa, #f0f0f0);
-  border-radius: 6px;
+#wb-pro-header:hover {
+  background: rgba(255,255,255,0.8);
+}
+
+.wb-pro-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wb-pro-logo {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--wb-pro-accent), var(--wb-pro-primary));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 4px 6px rgba(139, 92, 246, 0.25);
+}
+
+.wb-pro-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--wb-pro-text-main);
+  letter-spacing: -0.01em;
+}
+
+.wb-pro-subtitle {
+  font-size: 11px;
+  color: var(--wb-pro-text-sec);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Точка статуса */
+.wb-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+.wb-status-dot.online { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+.wb-status-dot.offline { background: #ef4444; }
+
+/* Кнопка сворачивания (Шеврон) */
+#wb-pro-toggle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wb-pro-text-sec);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: all 0.2s;
+}
+
+#wb-pro-toggle-btn:hover {
+  background: rgba(0,0,0,0.05);
+  color: var(--wb-pro-text-main);
+}
+
+#wb-pro-toggle-btn svg {
+  transition: transform 0.5s var(--wb-pro-transition);
+}
+
+/* Поворот стрелки при сворачивании */
+#wb-pro-panel.collapsed #wb-pro-toggle-btn svg {
+  transform: rotate(180deg);
+}
+
+/* --- Тело панели (Content) --- */
+#wb-pro-content {
+  padding: 20px;
+  background: var(--wb-pro-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Группа действий */
+.wb-pro-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.wb-pro-btn {
+  flex: 1;
+  height: 36px;
+  border: 1px solid var(--wb-pro-border);
+  background: #fff;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #333;
-  transition: all 0.2s ease;
+  color: var(--wb-pro-text-main);
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-#wb-download-bar .wb-btn:hover {
-  background: linear-gradient(to bottom, #fefefe, #f5f5f5);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+.wb-pro-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
   transform: translateY(-1px);
 }
 
-#wb-download-bar .wb-primary {
-  background: linear-gradient(to bottom, #4CAF50, #43a047);
-  border-color: #43a047;
-  color: #fff;
+/* Главная кнопка (Download) */
+#wb-pro-download {
+  width: 100%;
+  height: 48px;
+  background: linear-gradient(135deg, var(--wb-pro-primary), #7c3aed);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
 }
 
-#wb-download-bar .wb-primary:hover {
-  filter: brightness(1.05);
-  box-shadow: 0 2px 6px rgba(76, 175, 80, 0.4);
+#wb-pro-download:hover {
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.4);
+  transform: translateY(-1px);
 }
 
-#wb-download-bar .wb-counter {
+#wb-pro-download:active {
+  transform: translateY(1px);
+}
+
+#wb-pro-download:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Badge счетчика */
+.wb-pro-badge {
+  background: rgba(255,255,255,0.2);
+  padding: 2px 8px;
+  border-radius: 10px;
   font-size: 12px;
-  color: #555;
-  padding-left: 4px;
+}
+
+/* Прогресс бар (тонкая линия) */
+.wb-pro-loader {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgba(255,255,255,0.5);
+  width: 0%;
+  transition: width 0.3s linear;
+}
+
+/* --- Чекбоксы в таблице --- */
+.wb-pro-checkbox-container {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+
+.wb-pro-checkbox {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s var(--wb-pro-transition);
+  background: #fff;
+}
+
+.wb-pro-checkbox:checked {
+  background: var(--wb-pro-primary);
+  border-color: var(--wb-pro-primary);
+  transform: scale(1.05);
+}
+
+.wb-pro-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }

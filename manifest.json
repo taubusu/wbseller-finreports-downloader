@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MPA FinReports Downloader",
   "description": "Скачивание еженедельных финансовых отчётов Wildberries в формате Excel напрямую со страницы отчётов.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "permissions": [
     "downloads",
     "webRequest"
@@ -24,6 +24,12 @@
   "background": {
     "service_worker": "background.js"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*.png"],
+      "matches": ["<all_urls>"]
+    }
+  ],
   "icons": {
     "128": "icons/icon128.png"
   }
